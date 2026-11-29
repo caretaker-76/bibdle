@@ -1,6 +1,22 @@
 import SwiftUI
 
+/// Bottom tab bar: the daily puzzle and Infinite mode, each with its own game.
 struct ContentView: View {
+    let daily: GameViewModel
+    let infinite: GameViewModel
+
+    var body: some View {
+        TabView {
+            GameScreen(model: daily)
+                .tabItem { Label("Daily", systemImage: "calendar") }
+            GameScreen(model: infinite)
+                .tabItem { Label("Infinite", systemImage: "infinity") }
+        }
+    }
+}
+
+/// One mode's screen: loading, error, or the game.
+struct GameScreen: View {
     @Bindable var model: GameViewModel
     @Environment(\.scenePhase) private var scenePhase
 
@@ -39,7 +55,7 @@ struct GameView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text("Puzzle #\(game.puzzleNumber + 1)")
+                Text(model.mode == .daily ? "Puzzle #\(game.puzzleNumber + 1)" : "Infinite · Round \(game.puzzleNumber + 1)")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
 
@@ -53,7 +69,10 @@ struct GameView: View {
                         .foregroundStyle(.secondary)
                     GuessInputView(model: model)
                 } else {
-                    EndView(game: game)
+                    EndView(
+                        game: game,
+                        onNewPuzzle: model.mode == .infinite ? { model.startNewPuzzle() } : nil
+                    )
                 }
             }
             .padding()
@@ -63,5 +82,5 @@ struct GameView: View {
 }
 
 #Preview {
-    ContentView(model: GameViewModel())
+    ContentView(daily: GameViewModel(mode: .daily), infinite: GameViewModel(mode: .infinite))
 }

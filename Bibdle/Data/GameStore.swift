@@ -1,6 +1,6 @@
 import Foundation
 
-/// Saves today's game as JSON in Application Support so relaunching keeps progress.
+/// Saves the daily game as JSON in Application Support so relaunching keeps progress.
 struct GameStore {
     let fileURL: URL
 

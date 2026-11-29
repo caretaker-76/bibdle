@@ -1,7 +1,17 @@
 import Foundation
 import Observation
 
-/// Connects the Bible data, today's puzzle, the saved game and the guess input to the views.
+/// The two ways to play, one tab each.
+enum GameMode {
+    /// One shared verse per day (DailyPuzzle).
+    case daily
+    /// A random verse per round, with a new round whenever the player wants one.
+    case infinite
+}
+
+/// Connects the Bible data, the current puzzle, the saved game and the guess input to the views.
+/// One instance per mode. Daily saves its game to disk; Infinite lives only in memory,
+/// so a fresh launch starts a new random round.
 @Observable
 final class GameViewModel {
     enum LoadState: Equatable {
@@ -10,6 +20,7 @@ final class GameViewModel {
         case failed(String)
     }
 
+    let mode: GameMode
     private(set) var loadState: LoadState = .loading
     private(set) var game: GameState?
     private(set) var verseText = ""
@@ -20,40 +31,65 @@ final class GameViewModel {
     var verse = 1
 
     @ObservationIgnored private var store: BibleStore?
-    @ObservationIgnored private var puzzle: DailyPuzzle?
-    private let persistence: GameStore
+    @ObservationIgnored private let library: BibleLibrary
+    /// nil in Infinite mode: nothing is saved.
+    private let persistence: GameStore?
 
-    init(persistence: GameStore = GameStore()) {
-        self.persistence = persistence
+    init(mode: GameMode = .daily, library: BibleLibrary = .shared, persistence: GameStore? = nil) {
+        self.mode = mode
+        self.library = library
+        self.persistence = mode == .daily ? (persistence ?? GameStore()) : nil
     }
 
     // MARK: - Loading
 
     /// Safe to call repeatedly (e.g. every time the app becomes active):
-    /// opens the database once, and only starts a new game when the date has changed.
+    /// opens the database once. Daily starts a new game only when the date has changed;
+    /// Infinite starts a random round on launch, keeps it while the app stays in memory,
+    /// and otherwise only changes on `startNewPuzzle()`.
     func refresh(now: Date = .now) {
         do {
-            let store = try self.store ?? BibleStore()
-            let puzzle = self.puzzle ?? DailyPuzzle(references: store.allReferences)
-            self.store = store
-            self.puzzle = puzzle
-
-            let number = DailyPuzzle.puzzleNumber(for: now)
-            if game?.puzzleNumber == number, loadState == .ready { return }
-
-            if let saved = persistence.load(), saved.puzzleNumber == number {
-                game = saved
-            } else {
-                let fresh = GameState(puzzleNumber: number, answer: puzzle.reference(forPuzzle: number))
-                game = fresh
-                persistence.save(fresh)
+            store = try library.bibleStore()
+            switch mode {
+            case .daily:
+                let puzzle = try library.dailyPuzzle()
+                let number = DailyPuzzle.puzzleNumber(for: now)
+                if game?.puzzleNumber == number, loadState == .ready { return }
+                if let saved = persistence?.load(), saved.puzzleNumber == number {
+                    begin(saved, save: false)
+                } else {
+                    begin(GameState(puzzleNumber: number, answer: puzzle.reference(forPuzzle: number)), save: true)
+                }
+            case .infinite:
+                if loadState == .ready { return }
+                startNewPuzzle(now: now)
             }
-            verseText = game.flatMap { store.text(for: $0.answer) } ?? ""
-            resetInput()
-            loadState = .ready
         } catch {
             loadState = .failed(String(describing: error))
         }
+    }
+
+    /// Infinite only: replaces the current round with a new random verse.
+    /// Never repeats the round just played or today's daily verse.
+    func startNewPuzzle(now: Date = .now) {
+        guard mode == .infinite, let store else { return }
+        var excluded: Set<Reference> = []
+        if let current = game?.answer { excluded.insert(current) }
+        if let daily = try? library.dailyPuzzle() {
+            excluded.insert(daily.reference(forPuzzle: DailyPuzzle.puzzleNumber(for: now)))
+        }
+        var rng = SystemRandomNumberGenerator()
+        let answer = InfinitePuzzle.randomReference(from: store.allReferences, excluding: excluded, using: &rng)
+        // In Infinite mode puzzleNumber just counts rounds played: 0, 1, 2...
+        begin(GameState(puzzleNumber: (game?.puzzleNumber ?? -1) + 1, answer: answer), save: true)
+    }
+
+    private func begin(_ state: GameState, save: Bool) {
+        game = state
+        if save { persistence?.save(state) }
+        verseText = store?.text(for: state.answer) ?? ""
+        resetInput()
+        loadState = .ready
     }
 
     // MARK: - Input
@@ -87,7 +123,7 @@ final class GameViewModel {
         guard canSubmit, var current = game, let book = selectedBook else { return }
         current.submit(Reference(book: book.id, chapter: chapter, verse: verse))
         game = current
-        persistence.save(current)
+        persistence?.save(current)
         resetInput()
     }
 
