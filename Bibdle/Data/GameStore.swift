@@ -1,7 +1,10 @@
 import Foundation
+import os
 
 /// Saves the daily game as JSON in Application Support so relaunching keeps progress.
 struct GameStore {
+    private static let logger = Logger(subsystem: "com.caretaker76.bibdle", category: "GameStore")
+
     let fileURL: URL
 
     init(fileURL: URL = GameStore.defaultURL) {
@@ -9,8 +12,7 @@ struct GameStore {
     }
 
     static var defaultURL: URL {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return dir.appendingPathComponent("current-game.json")
+        URL.applicationSupportDirectory.appending(path: "current-game.json")
     }
 
     func load() -> GameState? {
@@ -26,7 +28,7 @@ struct GameStore {
             )
             try JSONEncoder().encode(state).write(to: fileURL, options: .atomic)
         } catch {
-            print("GameStore: failed to save game: \(error)")
+            Self.logger.error("Failed to save game: \(error, privacy: .public)")
         }
     }
 }
