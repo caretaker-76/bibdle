@@ -1,7 +1,8 @@
 import Foundation
 
 /// Opens the Bible database and builds the daily shuffle once, shared by both game modes.
-/// Main-thread only (used from the view models).
+/// Main-actor only (used from the view models).
+@MainActor
 final class BibleLibrary {
     static let shared = BibleLibrary()
 

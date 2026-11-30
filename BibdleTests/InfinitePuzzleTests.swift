@@ -26,6 +26,7 @@ struct InfinitePuzzleTests {
         #expect(refs.contains(pick))
     }
 
+    @MainActor
     @Test func infiniteModeNeverSaves() {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)

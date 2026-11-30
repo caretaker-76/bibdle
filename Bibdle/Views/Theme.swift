@@ -4,25 +4,25 @@ import SwiftUI
 /// with light and dark versions; views read colors only from here.
 enum Theme {
     /// Parchment page background.
-    static let background = Color("ThemeBackground")
+    static let background = Color(.themeBackground)
     /// Card and input fill.
-    static let card = Color("ThemeCard")
+    static let card = Color(.themeCard)
     /// Main text (ink).
-    static let ink = Color("ThemeInk")
-    static let secondaryText = Color("ThemeSecondaryText")
+    static let ink = Color(.themeInk)
+    static let secondaryText = Color(.themeSecondaryText)
     /// Gold. Also the app-wide tint and the asset catalog's AccentColor.
-    static let accent = Color("AccentColor")
+    static let accent = Color(.accent)
     /// Text and arrows on correct / wrong cells.
-    static let cellText = Color("ThemeCellText")
+    static let cellText = Color(.themeCellText)
     /// Outline for placeholder cells and other faint dividers.
     static let faintBorder = secondaryText.opacity(0.3)
     /// Dims the game behind the side menu (used at partial opacity).
-    static let scrim = Color("ThemeScrim")
+    static let scrim = Color(.themeScrim)
 
-    static let correct = Color("ThemeCorrect")
-    static let wrong = Color("ThemeWrong")
-    static let correctHighContrast = Color("ThemeCorrectHighContrast")
-    static let wrongHighContrast = Color("ThemeWrongHighContrast")
+    static let correct = Color(.themeCorrect)
+    static let wrong = Color(.themeWrong)
+    static let correctHighContrast = Color(.themeCorrectHighContrast)
+    static let wrongHighContrast = Color(.themeWrongHighContrast)
 
     /// `@AppStorage` key for the high-contrast cell colors setting.
     static let highContrastKey = "highContrastColors"

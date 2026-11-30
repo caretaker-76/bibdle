@@ -8,7 +8,7 @@ import Foundation
 struct DailyPuzzle {
     static let seed: UInt64 = 0xB1B1_ED1E
     /// Puzzle #0 (shown to players as Puzzle #1). Chosen 2026-11-29; see the design doc.
-    static let launchDate = DateComponents(year: 2026, month: 11, day: 28)
+    static let launchDate = DateComponents(year: 2026, month: 11, day: 29)
 
     let order: [Reference]
 

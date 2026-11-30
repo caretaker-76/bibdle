@@ -31,7 +31,7 @@ final class BibleStore {
         guard let url = bundle.url(forResource: resource, withExtension: "sqlite") else {
             throw BibleStoreError.missingDatabase(resource)
         }
-        try self.init(path: url.path)
+        try self.init(path: url.path(percentEncoded: false))
     }
 
     init(path: String) throws {
@@ -93,10 +93,9 @@ final class BibleStore {
             guard chapter >= 1, verse >= 1 else { continue }
             refs.append(Reference(book: book, chapter: chapter, verse: verse))
 
-            var chapters = counts[book, default: []]
-            while chapters.count < chapter { chapters.append(0) }
-            chapters[chapter - 1] = max(chapters[chapter - 1], verse)
-            counts[book] = chapters
+            // Mutated in place through the dictionary, so the chapter array isn't copied per row.
+            while counts[book, default: []].count < chapter { counts[book, default: []].append(0) }
+            counts[book]![chapter - 1] = max(counts[book]![chapter - 1], verse)
         }
 
         guard !refs.isEmpty else { throw BibleStoreError.empty }

@@ -12,6 +12,7 @@ enum GameMode {
 /// Connects the Bible data, the current puzzle, the saved game and the guess input to the views.
 /// One instance per mode. Daily saves its game to disk; Infinite lives only in memory,
 /// so a fresh launch starts a new random round.
+@MainActor
 @Observable
 final class GameViewModel {
     enum LoadState: Equatable {
@@ -35,9 +36,11 @@ final class GameViewModel {
     /// nil in Infinite mode: nothing is saved.
     private let persistence: GameStore?
 
-    init(mode: GameMode = .daily, library: BibleLibrary = .shared, persistence: GameStore? = nil) {
+    /// `library` defaults to `.shared`, resolved here rather than as a default argument
+    /// because default arguments aren't evaluated on the main actor.
+    init(mode: GameMode = .daily, library: BibleLibrary? = nil, persistence: GameStore? = nil) {
         self.mode = mode
-        self.library = library
+        self.library = library ?? .shared
         self.persistence = mode == .daily ? (persistence ?? GameStore()) : nil
     }
 
