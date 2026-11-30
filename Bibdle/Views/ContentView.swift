@@ -12,6 +12,8 @@ struct ContentView: View {
             GameScreen(model: infinite)
                 .tabItem { Label("Infinite", systemImage: "infinity") }
         }
+        .toolbarBackground(Theme.background, for: .tabBar)
+        .toolbarBackground(.visible, for: .tabBar)
     }
 }
 
@@ -19,6 +21,7 @@ struct ContentView: View {
 struct GameScreen: View {
     @Bindable var model: GameViewModel
     @Environment(\.scenePhase) private var scenePhase
+    @State private var showingSettings = false
 
     var body: some View {
         NavigationStack {
@@ -38,8 +41,37 @@ struct GameScreen: View {
                     }
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Theme.background)
             .navigationTitle("Bib-dle")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(Theme.background, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        showingSettings = true
+                    } label: {
+                        Image(systemName: "line.3.horizontal")
+                    }
+                    .accessibilityLabel("Settings")
+                }
+                ToolbarItem(placement: .principal) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "book.closed.fill")
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.accent)
+                        Text("Bib-dle")
+                            .font(.system(.title3, design: .serif).weight(.semibold))
+                            .foregroundStyle(Theme.ink)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isHeader)
+                }
+            }
+            .sheet(isPresented: $showingSettings) {
+                SettingsView()
+            }
         }
         // Loads on launch, and starts the new day's puzzle when the app comes back after midnight.
         .onChange(of: scenePhase, initial: true) { _, phase in
@@ -57,16 +89,13 @@ struct GameView: View {
             VStack(alignment: .leading, spacing: 20) {
                 Text(model.mode == .daily ? "Puzzle #\(game.puzzleNumber + 1)" : "Infinite · Round \(game.puzzleNumber + 1)")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
 
                 VerseCardView(text: model.verseText)
 
                 FeedbackGridView(guesses: game.guesses)
 
                 if game.status == .playing {
-                    Text("\(game.guessesRemaining) of \(GameEngine.maxGuesses) guesses left")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
                     GuessInputView(model: model)
                 } else {
                     EndView(
@@ -78,6 +107,7 @@ struct GameView: View {
             .padding()
         }
         .scrollDismissesKeyboard(.interactively)
+        .background(Theme.background)
     }
 }
 

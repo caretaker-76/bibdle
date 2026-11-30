@@ -46,7 +46,7 @@ enum Genre: String, Codable, CaseIterable {
         case .gospels: "Gospels"
         case .acts: "Acts"
         case .paulineEpistles: "Pauline"
-        case .generalEpistles: "General"
+        case .generalEpistles: "General Ep."
         case .prophecy: "Prophecy"
         }
     }

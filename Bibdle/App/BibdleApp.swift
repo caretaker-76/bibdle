@@ -8,6 +8,7 @@ struct BibdleApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView(daily: daily, infinite: infinite)
+                .tint(Theme.accent)
         }
     }
 }
