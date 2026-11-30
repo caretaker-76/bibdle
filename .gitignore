@@ -5,3 +5,4 @@ DerivedData/
 build/
 __pycache__/
 Tools/source/
+.claude/audits/
