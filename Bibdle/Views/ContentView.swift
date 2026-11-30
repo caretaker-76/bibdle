@@ -1,27 +1,105 @@
 import SwiftUI
 
 /// Bottom tab bar: the daily puzzle and Infinite mode, each with its own game.
+/// The settings side menu slides in over both tabs from the left.
 struct ContentView: View {
     let daily: GameViewModel
     let infinite: GameViewModel
 
+    @State private var menuOpen = false
+    /// Live finger movement while the menu is being dragged open or closed.
+    @State private var dragOffset: CGFloat = 0
+
     var body: some View {
-        TabView {
-            GameScreen(model: daily)
-                .tabItem { Label("Daily", systemImage: "calendar") }
-            GameScreen(model: infinite)
-                .tabItem { Label("Infinite", systemImage: "infinity") }
+        GeometryReader { geo in
+            let menuWidth = min(320, geo.size.width * 0.82)
+            let shown = min(max((menuOpen ? menuWidth : 0) + dragOffset, 0), menuWidth)
+            let progress = shown / menuWidth
+
+            ZStack(alignment: .leading) {
+                TabView {
+                    GameScreen(model: daily) { setMenu(open: true) }
+                        .tabItem { Label("Daily", systemImage: "calendar") }
+                    GameScreen(model: infinite) { setMenu(open: true) }
+                        .tabItem { Label("Infinite", systemImage: "infinity") }
+                }
+                .toolbarBackground(Theme.background, for: .tabBar)
+                .toolbarBackground(.visible, for: .tabBar)
+                .accessibilityHidden(menuOpen)
+
+                // Dims the game; tap or swipe left on it to close.
+                Theme.scrim
+                    .opacity(0.35 * progress)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(progress > 0)
+                    .onTapGesture { setMenu(open: false) }
+                    .gesture(closeDrag(menuWidth: menuWidth))
+                    .accessibilityHidden(true)
+
+                SettingsView { setMenu(open: false) }
+                    .frame(width: menuWidth)
+                    .compositingGroup() // one shadow for the panel, not one per control
+                    .shadow(color: Theme.scrim.opacity(0.2 * progress), radius: 12)
+                    .offset(x: shown - menuWidth)
+                    .simultaneousGesture(closeDrag(menuWidth: menuWidth))
+                    .accessibilityHidden(!menuOpen)
+                    .accessibilityAction(.escape) { setMenu(open: false) }
+
+                // Swipe right from the left edge to pull the menu open.
+                if !menuOpen {
+                    Color.clear
+                        .frame(width: 20)
+                        .frame(maxHeight: .infinity)
+                        .contentShape(Rectangle())
+                        .gesture(openDrag(menuWidth: menuWidth))
+                        .accessibilityHidden(true)
+                }
+            }
         }
-        .toolbarBackground(Theme.background, for: .tabBar)
-        .toolbarBackground(.visible, for: .tabBar)
+    }
+
+    private func setMenu(open: Bool) {
+        if open {
+            // Put the keyboard away so it doesn't sit over the menu.
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        }
+        withAnimation(.snappy(duration: 0.3)) {
+            menuOpen = open
+            dragOffset = 0
+        }
+    }
+
+    private func openDrag(menuWidth: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 10)
+            .onChanged { dragOffset = max(0, $0.translation.width) }
+            .onEnded { value in
+                let opens = value.translation.width > menuWidth / 3
+                    || value.predictedEndTranslation.width > menuWidth / 2
+                setMenu(open: opens)
+            }
+    }
+
+    private func closeDrag(menuWidth: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 10)
+            .onChanged { value in
+                // Only follow mostly-sideways drags, so the menu's own list can still scroll.
+                guard abs(value.translation.width) > abs(value.translation.height) else { return }
+                dragOffset = min(0, value.translation.width)
+            }
+            .onEnded { value in
+                let closes = value.translation.width < -menuWidth / 3
+                    || value.predictedEndTranslation.width < -menuWidth / 2
+                setMenu(open: !closes)
+            }
     }
 }
 
 /// One mode's screen: loading, error, or the game.
 struct GameScreen: View {
     @Bindable var model: GameViewModel
+    /// Opens the settings side menu.
+    let openMenu: () -> Void
     @Environment(\.scenePhase) private var scenePhase
-    @State private var showingSettings = false
 
     var body: some View {
         NavigationStack {
@@ -49,9 +127,7 @@ struct GameScreen: View {
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        showingSettings = true
-                    } label: {
+                    Button(action: openMenu) {
                         Image(systemName: "line.3.horizontal")
                     }
                     .accessibilityLabel("Settings")
@@ -68,9 +144,6 @@ struct GameScreen: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isHeader)
                 }
-            }
-            .sheet(isPresented: $showingSettings) {
-                SettingsView()
             }
         }
         // Loads on launch, and starts the new day's puzzle when the app comes back after midnight.

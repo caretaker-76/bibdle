@@ -1,12 +1,30 @@
 import SwiftUI
 
-/// Opened from the hamburger button on both tabs.
+/// The side menu's contents, opened from the hamburger button or a swipe from the left edge.
 struct SettingsView: View {
+    var onClose: () -> Void = {}
     @AppStorage(Theme.highContrastKey) private var highContrastColors = false
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text("Settings")
+                    .font(.system(.title2, design: .serif).weight(.semibold))
+                    .foregroundStyle(Theme.ink)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .font(.body.weight(.semibold))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Close")
+            }
+            .padding(.leading, 20)
+            .padding(.trailing, 8)
+            .padding(.top, 8)
+
             Form {
                 Section {
                     Toggle("High contrast colors", isOn: $highContrastColors)
@@ -18,23 +36,9 @@ struct SettingsView: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Theme.background)
-            .navigationTitle("Settings")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Theme.background, for: .navigationBar)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Text("Settings")
-                        .font(.headline)
-                        .foregroundStyle(Theme.ink)
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .presentationDetents([.medium])
-        .presentationBackground(Theme.background)
+        .background(Theme.background.ignoresSafeArea())
     }
 }
 

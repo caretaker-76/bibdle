@@ -16,6 +16,8 @@ enum Theme {
     static let cellText = Color("ThemeCellText")
     /// Outline for placeholder cells and other faint dividers.
     static let faintBorder = secondaryText.opacity(0.3)
+    /// Dims the game behind the side menu (used at partial opacity).
+    static let scrim = Color("ThemeScrim")
 
     static let correct = Color("ThemeCorrect")
     static let wrong = Color("ThemeWrong")
