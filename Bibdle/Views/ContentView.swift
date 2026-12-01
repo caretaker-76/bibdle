@@ -158,30 +158,57 @@ struct GameView: View {
     let game: GameState
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                Text(model.mode == .daily ? "Puzzle #\(game.puzzleNumber + 1)" : "Infinite · Round \(game.puzzleNumber + 1)")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.secondaryText)
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    Text(model.mode == .daily ? "Puzzle #\(game.puzzleNumber + 1)" : "Infinite · Round \(game.puzzleNumber + 1)")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.secondaryText)
 
-                VerseCardView(text: model.verseText)
+                    VerseCardView(text: model.verseText)
 
-                FeedbackGridView(guesses: game.guesses)
+                    FeedbackGridView(guesses: game.guesses)
 
+                    if game.status != .playing {
+                        EndView(
+                            game: game,
+                            onNewPuzzle: model.mode == .infinite ? { model.startNewPuzzle() } : nil
+                        )
+                        .id(Self.endID)
+                    }
+                }
+                .padding()
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background(Theme.background)
+            // The guess bar stays on screen (and rides up with the keyboard) instead of
+            // sitting below the grid, where players had to scroll to find it.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
                 if game.status == .playing {
                     GuessInputView(model: model)
-                } else {
-                    EndView(
-                        game: game,
-                        onNewPuzzle: model.mode == .infinite ? { model.startNewPuzzle() } : nil
-                    )
+                        .padding(.horizontal)
+                        .padding(.vertical, 10)
+                        .background(Theme.background)
+                        .overlay(alignment: .top) {
+                            Rectangle().fill(Theme.faintBorder).frame(height: 1)
+                        }
                 }
             }
-            .padding()
+            // Bring the newest row, or the end screen, into view.
+            .onChange(of: game.guesses.count) { old, new in
+                guard new > old else { return }
+                withAnimation {
+                    if game.status == .playing {
+                        proxy.scrollTo(FeedbackGridView.rowID(new - 1), anchor: nil)
+                    } else {
+                        proxy.scrollTo(Self.endID, anchor: .bottom)
+                    }
+                }
+            }
         }
-        .scrollDismissesKeyboard(.interactively)
-        .background(Theme.background)
     }
+
+    private static let endID = "end"
 }
 
 #Preview {
