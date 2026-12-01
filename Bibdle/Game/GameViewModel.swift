@@ -124,10 +124,18 @@ final class GameViewModel {
 
     func submitGuess() {
         guard canSubmit, var current = game, let book = selectedBook else { return }
-        current.submit(Reference(book: book.id, chapter: chapter, verse: verse))
+        current.submit(Reference(book: book.id, chapter: chapter, verse: verse), size: answerSize(of: current.answer))
         game = current
         persistence?.save(current)
         resetInput()
+    }
+
+    private func answerSize(of answer: Reference) -> AnswerSize {
+        guard let store else { return .unknown }
+        return AnswerSize(
+            chapters: store.chapterCount(book: answer.book),
+            verses: store.verseCount(book: answer.book, chapter: answer.chapter)
+        )
     }
 
     private func resetInput() {
