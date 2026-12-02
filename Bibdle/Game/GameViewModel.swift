@@ -28,7 +28,11 @@ final class GameViewModel {
 
     // Guess input
     private(set) var selectedBook: Book?
-    var chapter = 1
+    /// Changing the chapter keeps the chosen verse when the new chapter has it,
+    /// so picking verse then chapter works as well as chapter then verse.
+    var chapter = 1 {
+        didSet { keepVerseInChapter() }
+    }
     var verse = 1
 
     @ObservationIgnored private var store: BibleStore?
@@ -114,6 +118,13 @@ final class GameViewModel {
             && selectedBook != nil
             && chapterRange.contains(chapter)
             && verseRange.contains(verse)
+    }
+
+    /// Drops the verse to the chapter's last verse when the chapter is shorter than it.
+    private func keepVerseInChapter() {
+        if let last = verseRange.last, verse > last {
+            verse = last
+        }
     }
 
     func selectBook(_ book: Book?) {

@@ -51,9 +51,6 @@ struct GuessInputView: View {
                 }
             }
             .zIndex(1)
-            .onChange(of: model.chapter) {
-                model.verse = 1
-            }
             .sheet(item: $openPicker) { kind in
                 if let book = model.selectedBook {
                     switch kind {

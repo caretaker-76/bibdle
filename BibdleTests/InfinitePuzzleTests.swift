@@ -100,3 +100,41 @@ struct GuessPrefillTests {
         #expect(model.canSubmit)
     }
 }
+
+/// Picking chapter and verse in either order.
+@MainActor
+struct ChapterVerseInputTests {
+    private func modelWithGenesis() throws -> GameViewModel {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+            .appendingPathComponent("game.json")
+        let model = GameViewModel(mode: .daily, persistence: GameStore(fileURL: url))
+        model.refresh()
+        model.selectBook(try #require(Books.book(id: 1)))
+        return model
+    }
+
+    @Test func changingChapterKeepsAVerseThatExists() throws {
+        let model = try modelWithGenesis()
+        model.verse = 20
+        model.chapter = 2 // Genesis 2 has 25 verses
+        #expect(model.chapter == 2)
+        #expect(model.verse == 20)
+    }
+
+    @Test func changingToAShorterChapterUsesItsLastVerse() throws {
+        let model = try modelWithGenesis()
+        model.verse = 31 // Genesis 1:31
+        model.chapter = 2 // Genesis 2 has 25 verses
+        #expect(model.verse == 25)
+    }
+
+    @Test func pickingANewBookStillResets() throws {
+        let model = try modelWithGenesis()
+        model.chapter = 3
+        model.verse = 10
+        model.selectBook(try #require(Books.book(id: 2)))
+        #expect(model.chapter == 1)
+        #expect(model.verse == 1)
+    }
+}
