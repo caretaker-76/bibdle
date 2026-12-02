@@ -23,20 +23,19 @@ struct HowToPlayView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    Text("Read the verse and find where it comes from: the book, chapter and verse. You have \(GameEngine.maxGuesses) guesses.")
+                    Text("Read the verse and guess the reference. You have \(GameEngine.maxGuesses) guesses.")
                         .font(.body)
 
                     section("Make a guess") {
                         bullet("Type a book in the bar at the bottom and pick it from the list.")
                         bullet("Choose a chapter and verse, then tap Guess.")
-                        bullet("If you got the book right, it stays filled in for your next guess (and the chapter too, if that was right).")
                     }
 
                     section("Read the clues") {
                         Text("Each guess fills a row with five clues: Testament, Genre, Book, Chapter and Verse.")
                         legendRow(.correct, "\(colorNames.correct): correct.")
                         legendRow(.incorrect, "\(colorNames.wrong): wrong.")
-                        legendRow(.closeHigher, "\(colorNames.close): close. The chapter or verse is within about 10% of the answer.")
+                        legendRow(.closeHigher, "\(colorNames.close): close.")
                         HStack(spacing: 12) {
                             Image(systemName: "arrow.up")
                                 .font(.body.weight(.bold))
@@ -52,11 +51,6 @@ struct HowToPlayView: View {
                         Text("Same testament and genre. The answer is an earlier book, and its chapter is a little lower and its verse a little higher.")
                             .font(.subheadline)
                             .foregroundStyle(Theme.secondaryText)
-                    }
-
-                    section("Two ways to play") {
-                        bullet("Daily: one verse a day, the same for everyone.")
-                        bullet("Infinite: random verses, as many rounds as you like.")
                     }
 
                     Button("Start Playing") { dismiss() }
@@ -85,7 +79,7 @@ struct HowToPlayView: View {
     }
 
     private var colorNames: (correct: String, wrong: String, close: String) {
-        highContrast ? ("Blue", "Orange", "Pale yellow with ≈") : ("Green", "Red", "Yellow")
+        highContrast ? ("Blue", "Orange", "Yellow") : ("Green", "Red", "Yellow")
     }
 
     private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {
