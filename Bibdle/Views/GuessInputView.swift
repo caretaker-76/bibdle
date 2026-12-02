@@ -1,6 +1,8 @@
 import SwiftUI
 
-/// Book first (autocomplete), then chapter and verse pickers limited to what exists.
+/// The guess bar pinned to the bottom of the game: book (autocomplete), chapter and verse
+/// on one row, then the Guess button. Chapter and verse are limited to what exists and
+/// stay disabled until a book is picked.
 struct GuessInputView: View {
     @Bindable var model: GameViewModel
     @State private var query = ""
@@ -13,47 +15,47 @@ struct GuessInputView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            TextField("Book", text: $query, prompt: Text("Book").foregroundStyle(Theme.secondaryText))
-                .textInputAutocapitalization(.words)
-                .autocorrectionDisabled()
-                .focused($bookFieldFocused)
-                .foregroundStyle(Theme.ink)
-                .padding(.horizontal, 14)
-                .frame(height: Theme.controlHeight)
-                .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.cornerRadius))
-                // Suggestions float above the field: the keyboard covers everything below it.
-                // As an overlay they don't push the field down under the keyboard.
-                .overlay(alignment: .bottom) {
-                    if !suggestions.isEmpty {
-                        suggestionList
-                            .fixedSize(horizontal: false, vertical: true)
-                            .offset(y: -(Theme.controlHeight + 6))
+        VStack(spacing: 10) {
+            HStack(spacing: 8) {
+                TextField("Book", text: $query, prompt: Text("Book").foregroundStyle(Theme.secondaryText))
+                    .textInputAutocapitalization(.words)
+                    .autocorrectionDisabled()
+                    .focused($bookFieldFocused)
+                    .foregroundStyle(Theme.ink)
+                    .padding(.horizontal, 14)
+                    .frame(height: Theme.controlHeight)
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.cornerRadius))
+                    // The model may start with a book filled in (the last guess had it right).
+                    .onAppear(perform: syncQueryWithModel)
+                    .onChange(of: query) { _, newValue in
+                        // Typing again after picking a book clears the pick.
+                        if let selected = model.selectedBook, selected.name != newValue {
+                            model.selectBook(nil)
+                        }
                     }
-                }
-                .zIndex(1)
-                // The model may start with a book filled in (a resumed game whose last guess had it right).
-                .onAppear(perform: syncQueryWithModel)
-                .onChange(of: query) { _, newValue in
-                    // Typing again after picking a book clears the pick.
-                    if let selected = model.selectedBook, selected.name != newValue {
-                        model.selectBook(nil)
-                    }
-                }
 
-            if let book = model.selectedBook {
-                HStack(spacing: 12) {
-                    NumberPickerButton(title: "Chapter", value: model.chapter) {
-                        openPicker = .chapter
-                    }
-                    NumberPickerButton(title: "Verse", value: model.verse) {
-                        openPicker = .verse
-                    }
+                NumberPickerButton(title: "Ch.", accessibilityTitle: "Chapter", value: model.selectedBook == nil ? nil : model.chapter) {
+                    openPicker = .chapter
                 }
-                .onChange(of: model.chapter) {
-                    model.verse = 1
+                NumberPickerButton(title: "Vs.", accessibilityTitle: "Verse", value: model.selectedBook == nil ? nil : model.verse) {
+                    openPicker = .verse
                 }
-                .sheet(item: $openPicker) { kind in
+            }
+            // Suggestions float above the row, over the game: the keyboard covers everything below.
+            // As an overlay they don't change the bar's height.
+            .overlay(alignment: .bottom) {
+                if !suggestions.isEmpty {
+                    suggestionList
+                        .fixedSize(horizontal: false, vertical: true)
+                        .offset(y: -(Theme.controlHeight + 6))
+                }
+            }
+            .zIndex(1)
+            .onChange(of: model.chapter) {
+                model.verse = 1
+            }
+            .sheet(item: $openPicker) { kind in
+                if let book = model.selectedBook {
                     switch kind {
                     case .chapter:
                         NumberGridSheet(
@@ -125,37 +127,43 @@ enum NumberPickerKind: Identifiable {
     var id: Self { self }
 }
 
-/// Half-width button: a small caps label over the selected number, with a chevron.
+/// Compact button: a small caps label over the selected number, with a chevron.
+/// Shows a dash and is disabled while `value` is nil (no book picked yet).
 struct NumberPickerButton: View {
     let title: String
-    let value: Int
+    let accessibilityTitle: String
+    let value: Int?
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            HStack {
+            HStack(spacing: 4) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(title.uppercased())
                         .font(.caption2.weight(.semibold))
                         .tracking(0.8)
                         .foregroundStyle(Theme.secondaryText)
-                    Text("\(value)")
+                    Text(value.map(String.init) ?? "–")
                         .font(.title3.weight(.semibold).monospacedDigit())
                         .foregroundStyle(Theme.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
-                Spacer(minLength: 4)
+                Spacer(minLength: 0)
                 Image(systemName: "chevron.down")
-                    .font(.caption.weight(.semibold))
+                    .font(.caption2.weight(.semibold))
                     .foregroundStyle(Theme.secondaryText)
             }
-            .padding(.horizontal, 14)
-            .frame(maxWidth: .infinity, minHeight: Theme.controlHeight)
+            .padding(.horizontal, 10)
+            .frame(width: 76, height: Theme.controlHeight)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.cornerRadius))
             .contentShape(RoundedRectangle(cornerRadius: Theme.cornerRadius))
+            .opacity(value == nil ? 0.5 : 1)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(title) \(value)")
-        .accessibilityHint("Opens a list of \(title.lowercased())s")
+        .disabled(value == nil)
+        .accessibilityLabel(value.map { "\(accessibilityTitle) \($0)" } ?? accessibilityTitle)
+        .accessibilityHint(value == nil ? "Pick a book first" : "Opens a list of \(accessibilityTitle.lowercased())s")
     }
 }
 
