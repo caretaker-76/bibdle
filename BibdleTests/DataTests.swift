@@ -66,9 +66,27 @@ struct GameStoreTests {
         #expect(store.load() == nil)
 
         var game = GameState(puzzleNumber: 7, answer: Reference(book: 43, chapter: 3, verse: 16))
-        game.submit(Reference(book: 1, chapter: 1, verse: 1))
+        // John 3 has 36 verses, so verse 14 is close: the close case must survive saving.
+        game.submit(Reference(book: 43, chapter: 3, verse: 14), size: AnswerSize(chapters: 21, verses: 36))
+        #expect(game.guesses.last?.feedback.verse == .closeHigher)
         store.save(game)
         #expect(store.load() == game)
+    }
+
+    /// Games saved before close results existed still load.
+    @Test func loadsGameSavedBeforeCloseResults() throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+            .appendingPathComponent("game.json")
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let json = """
+        {"puzzleNumber":1,"answer":{"book":43,"chapter":3,"verse":16},"guesses":[{"reference":{"book":1,"chapter":1,"verse":1},\
+        "feedback":{"testament":"incorrect","genre":"incorrect","book":"higher","chapter":"higher","verse":"higher"}}]}
+        """
+        try Data(json.utf8).write(to: url)
+        let game = GameStore(fileURL: url).load()
+        #expect(game?.guesses.count == 1)
+        #expect(game?.guesses.first?.feedback.chapter == .higher)
     }
 }
 

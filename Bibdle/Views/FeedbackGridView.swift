@@ -166,9 +166,14 @@ struct FeedbackCell: View {
                 Image(systemName: arrow)
                     .font(.caption2.weight(.bold))
             }
+            // High contrast: mark close cells with a symbol too, not just a color.
+            if highContrast && result.isClose {
+                Image(systemName: "approximately.equal")
+                    .font(.caption2.weight(.bold))
+            }
         }
         .font(.caption.weight(.semibold))
-        .foregroundStyle(Theme.cellText)
+        .foregroundStyle(Theme.cellTextColor(for: result))
         .frame(maxWidth: .infinity, minHeight: 44)
         .padding(.horizontal, 2)
         .background(Theme.cellColor(for: result, highContrast: highContrast), in: RoundedRectangle(cornerRadius: 6))
@@ -177,11 +182,9 @@ struct FeedbackCell: View {
     }
 
     private var arrow: String? {
-        switch result {
-        case .higher: "arrow.up"
-        case .lower: "arrow.down"
-        case .correct, .incorrect: nil
-        }
+        if result.pointsUp { return "arrow.up" }
+        if result.pointsDown { return "arrow.down" }
+        return nil
     }
 
     private var accessibilityResult: String {
@@ -190,6 +193,8 @@ struct FeedbackCell: View {
         case .incorrect: "incorrect"
         case .higher: "answer is higher"
         case .lower: "answer is lower"
+        case .closeHigher: "close, answer is higher"
+        case .closeLower: "close, answer is lower"
         }
     }
 }
@@ -200,7 +205,8 @@ struct FeedbackCell: View {
             reference: Reference(book: 1, chapter: 12, verse: 5),
             feedback: GameEngine.evaluate(
                 guess: Reference(book: 1, chapter: 12, verse: 5),
-                answer: Reference(book: 45, chapter: 8, verse: 28)
+                answer: Reference(book: 45, chapter: 8, verse: 28),
+                size: AnswerSize(chapters: 16, verses: 39)
             )
         ),
     ])
