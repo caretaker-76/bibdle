@@ -7,6 +7,11 @@ struct ContentView: View {
     let infinite: GameViewModel
 
     @State private var menuOpen = false
+    /// Set once the rules have been on screen, so they open by themselves only on first launch.
+    @AppStorage(HowToPlayView.seenKey) private var hasSeenHowToPlay = false
+    /// Starts open on first launch. Presenting from onAppear instead is too early: the sheet
+    /// silently fails to show.
+    @State private var showingHowToPlay = !UserDefaults.standard.bool(forKey: HowToPlayView.seenKey)
     /// Live finger movement while the menu is being dragged open or closed.
     @State private var dragOffset: CGFloat = 0
 
@@ -18,9 +23,9 @@ struct ContentView: View {
 
             ZStack(alignment: .leading) {
                 TabView {
-                    GameScreen(model: daily) { setMenu(open: true) }
+                    GameScreen(model: daily, openMenu: { setMenu(open: true) }, openHelp: showHowToPlay)
                         .tabItem { Label("Daily", systemImage: "calendar") }
-                    GameScreen(model: infinite) { setMenu(open: true) }
+                    GameScreen(model: infinite, openMenu: { setMenu(open: true) }, openHelp: showHowToPlay)
                         .tabItem { Label("Infinite", systemImage: "infinity") }
                 }
                 .toolbarBackground(Theme.background, for: .tabBar)
@@ -56,6 +61,14 @@ struct ContentView: View {
                 }
             }
         }
+        .sheet(isPresented: $showingHowToPlay) {
+            HowToPlayView()
+                .onAppear { hasSeenHowToPlay = true }
+        }
+    }
+
+    private func showHowToPlay() {
+        showingHowToPlay = true
     }
 
     private func setMenu(open: Bool) {
@@ -99,6 +112,8 @@ struct GameScreen: View {
     @Bindable var model: GameViewModel
     /// Opens the settings side menu.
     let openMenu: () -> Void
+    /// Opens the How to Play sheet.
+    let openHelp: () -> Void
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -132,6 +147,12 @@ struct GameScreen: View {
                     }
                     .accessibilityLabel("Settings")
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(action: openHelp) {
+                        Image(systemName: "questionmark.circle")
+                    }
+                    .accessibilityLabel("How to play")
+                }
                 ToolbarItem(placement: .principal) {
                     HStack(spacing: 6) {
                         Image(systemName: "book.closed.fill")
@@ -158,30 +179,57 @@ struct GameView: View {
     let game: GameState
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                Text(model.mode == .daily ? "Puzzle #\(game.puzzleNumber + 1)" : "Infinite · Round \(game.puzzleNumber + 1)")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.secondaryText)
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    Text(model.mode == .daily ? "Puzzle #\(game.puzzleNumber + 1)" : "Infinite · Round \(game.puzzleNumber + 1)")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.secondaryText)
 
-                VerseCardView(text: model.verseText)
+                    VerseCardView(text: model.verseText)
 
-                FeedbackGridView(guesses: game.guesses)
+                    FeedbackGridView(guesses: game.guesses)
 
+                    if game.status != .playing {
+                        EndView(
+                            game: game,
+                            onNewPuzzle: model.mode == .infinite ? { model.startNewPuzzle() } : nil
+                        )
+                        .id(Self.endID)
+                    }
+                }
+                .padding()
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background(Theme.background)
+            // The guess bar stays on screen (and rides up with the keyboard) instead of
+            // sitting below the grid, where players had to scroll to find it.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
                 if game.status == .playing {
                     GuessInputView(model: model)
-                } else {
-                    EndView(
-                        game: game,
-                        onNewPuzzle: model.mode == .infinite ? { model.startNewPuzzle() } : nil
-                    )
+                        .padding(.horizontal)
+                        .padding(.vertical, 10)
+                        .background(Theme.background)
+                        .overlay(alignment: .top) {
+                            Rectangle().fill(Theme.faintBorder).frame(height: 1)
+                        }
                 }
             }
-            .padding()
+            // Bring the newest row, or the end screen, into view.
+            .onChange(of: game.guesses.count) { old, new in
+                guard new > old else { return }
+                withAnimation {
+                    if game.status == .playing {
+                        proxy.scrollTo(FeedbackGridView.rowID(new - 1), anchor: nil)
+                    } else {
+                        proxy.scrollTo(Self.endID, anchor: .bottom)
+                    }
+                }
+            }
         }
-        .scrollDismissesKeyboard(.interactively)
-        .background(Theme.background)
     }
+
+    private static let endID = "end"
 }
 
 #Preview {

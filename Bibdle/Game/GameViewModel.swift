@@ -28,7 +28,11 @@ final class GameViewModel {
 
     // Guess input
     private(set) var selectedBook: Book?
-    var chapter = 1
+    /// Changing the chapter keeps the chosen verse when the new chapter has it,
+    /// so picking verse then chapter works as well as chapter then verse.
+    var chapter = 1 {
+        didSet { keepVerseInChapter() }
+    }
     var verse = 1
 
     @ObservationIgnored private var store: BibleStore?
@@ -91,7 +95,7 @@ final class GameViewModel {
         game = state
         if save { persistence?.save(state) }
         verseText = store?.text(for: state.answer) ?? ""
-        resetInput()
+        prefillInput()
         loadState = .ready
     }
 
@@ -116,6 +120,13 @@ final class GameViewModel {
             && verseRange.contains(verse)
     }
 
+    /// Drops the verse to the chapter's last verse when the chapter is shorter than it.
+    private func keepVerseInChapter() {
+        if let last = verseRange.last, verse > last {
+            verse = last
+        }
+    }
+
     func selectBook(_ book: Book?) {
         selectedBook = book
         chapter = 1
@@ -127,7 +138,7 @@ final class GameViewModel {
         current.submit(Reference(book: book.id, chapter: chapter, verse: verse), size: answerSize(of: current.answer))
         game = current
         persistence?.save(current)
-        resetInput()
+        prefillInput()
     }
 
     private func answerSize(of answer: Reference) -> AnswerSize {
@@ -138,7 +149,17 @@ final class GameViewModel {
         )
     }
 
-    private func resetInput() {
-        selectBook(nil)
+    /// Starts the next guess from what the last one got right: the book if it was correct,
+    /// and the chapter too if that was also correct. Anything wrong starts blank.
+    /// Also applies when a saved game is resumed.
+    private func prefillInput() {
+        guard let last = game?.guesses.last, last.feedback.book.isCorrect else {
+            selectBook(nil)
+            return
+        }
+        selectBook(Books.book(id: last.reference.book))
+        if last.feedback.chapter.isCorrect {
+            chapter = last.reference.chapter
+        }
     }
 }

@@ -15,6 +15,9 @@ struct FeedbackGridView: View {
 
     private let columns = ["Testament", "Genre", "Book", "Ch.", "Vs."]
 
+    /// Scroll target for the row at `index`.
+    static func rowID(_ index: Int) -> String { "guess-row-\(index)" }
+
     var body: some View {
         VStack(spacing: 6) {
             HStack(spacing: 4) {
@@ -27,6 +30,7 @@ struct FeedbackGridView: View {
             }
             ForEach(Array(guesses.enumerated()), id: \.offset) { index, guess in
                 FeedbackRowView(guess: guess, flipsIn: index >= firstAnimatedRow)
+                    .id(Self.rowID(index))
             }
             ForEach(guesses.count..<max(guesses.count, GameEngine.maxGuesses), id: \.self) { _ in
                 PlaceholderRowView()
