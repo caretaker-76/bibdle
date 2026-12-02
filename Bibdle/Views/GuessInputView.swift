@@ -32,6 +32,8 @@ struct GuessInputView: View {
                     }
                 }
                 .zIndex(1)
+                // The model may start with a book filled in (a resumed game whose last guess had it right).
+                .onAppear(perform: syncQueryWithModel)
                 .onChange(of: query) { _, newValue in
                     // Typing again after picking a book clears the pick.
                     if let selected = model.selectedBook, selected.name != newValue {
@@ -73,7 +75,7 @@ struct GuessInputView: View {
 
             Button {
                 model.submitGuess()
-                query = ""
+                syncQueryWithModel()
             } label: {
                 Text("Guess")
             }
@@ -84,6 +86,11 @@ struct GuessInputView: View {
 }
 
 private extension GuessInputView {
+    /// Shows the model's book in the field: kept after a correct-book guess, blank otherwise.
+    func syncQueryWithModel() {
+        query = model.selectedBook?.name ?? ""
+    }
+
     /// Best match at the bottom, nearest the field.
     var suggestionList: some View {
         let ordered = Array(suggestions.reversed())
