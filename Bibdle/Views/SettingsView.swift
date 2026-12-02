@@ -34,11 +34,33 @@ struct SettingsView: View {
                     Text("Correct cells turn blue and wrong cells orange. Arrows stay the same.")
                         .foregroundStyle(Theme.secondaryText)
                 }
+
+                Section {
+                    linkRow("Support", systemImage: "questionmark.bubble", url: AppLinks.support)
+                    linkRow("Privacy Policy", systemImage: "hand.raised", url: AppLinks.privacyPolicy)
+                }
             }
             .scrollContentBackground(.hidden)
             .scrollBounceBehavior(.basedOnSize)
         }
         .background(Theme.background.ignoresSafeArea())
+    }
+
+    /// A row that opens a web page in Safari, with an outward arrow to show it leaves the app.
+    private func linkRow(_ title: String, systemImage: String, url: URL) -> some View {
+        Link(destination: url) {
+            HStack {
+                Label(title, systemImage: systemImage)
+                    .foregroundStyle(Theme.ink)
+                Spacer()
+                Image(systemName: "arrow.up.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Theme.secondaryText)
+                    .accessibilityHidden(true)
+            }
+        }
+        .listRowBackground(Theme.card)
+        .accessibilityHint("Opens in Safari")
     }
 }
 

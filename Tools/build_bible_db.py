@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert a downloaded Bible translation into Bib-dle's asv.sqlite.
+"""Convert a downloaded Bible translation into Bibdle's asv.sqlite.
 
 Usage:
     python3 Tools/build_bible_db.py <input file> [output .sqlite]
@@ -9,7 +9,7 @@ The output defaults to Bibdle/Data/asv.sqlite.
 Input can be a SQLite (.db/.sqlite), CSV or JSON file, e.g. the ASV from
 https://github.com/scrollmapper/bible_databases . The script looks for book,
 chapter, verse and text columns (several common names are accepted) and maps
-book names or numbers to Bib-dle's ids 1-66.
+book names or numbers to Bibdle's ids 1-66.
 
 Output schema (must match Bibdle/Data/BibleStore.swift):
     verses(book INTEGER, chapter INTEGER, verse INTEGER, text TEXT,
@@ -76,7 +76,7 @@ def normalize_lookup():
 
 
 def book_id(value, names_by_number=None):
-    """Book number (1-66) or name -> Bib-dle book id."""
+    """Book number (1-66) or name -> Bibdle book id."""
     if isinstance(value, int) or (isinstance(value, str) and value.strip().isdigit()):
         n = int(value)
         if names_by_number and n in names_by_number:
