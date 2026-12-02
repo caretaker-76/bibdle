@@ -7,6 +7,11 @@ struct ContentView: View {
     let infinite: GameViewModel
 
     @State private var menuOpen = false
+    /// Set once the rules have been on screen, so they open by themselves only on first launch.
+    @AppStorage(HowToPlayView.seenKey) private var hasSeenHowToPlay = false
+    /// Starts open on first launch. Presenting from onAppear instead is too early: the sheet
+    /// silently fails to show.
+    @State private var showingHowToPlay = !UserDefaults.standard.bool(forKey: HowToPlayView.seenKey)
     /// Live finger movement while the menu is being dragged open or closed.
     @State private var dragOffset: CGFloat = 0
 
@@ -18,9 +23,9 @@ struct ContentView: View {
 
             ZStack(alignment: .leading) {
                 TabView {
-                    GameScreen(model: daily) { setMenu(open: true) }
+                    GameScreen(model: daily, openMenu: { setMenu(open: true) }, openHelp: showHowToPlay)
                         .tabItem { Label("Daily", systemImage: "calendar") }
-                    GameScreen(model: infinite) { setMenu(open: true) }
+                    GameScreen(model: infinite, openMenu: { setMenu(open: true) }, openHelp: showHowToPlay)
                         .tabItem { Label("Infinite", systemImage: "infinity") }
                 }
                 .toolbarBackground(Theme.background, for: .tabBar)
@@ -56,6 +61,14 @@ struct ContentView: View {
                 }
             }
         }
+        .sheet(isPresented: $showingHowToPlay) {
+            HowToPlayView()
+                .onAppear { hasSeenHowToPlay = true }
+        }
+    }
+
+    private func showHowToPlay() {
+        showingHowToPlay = true
     }
 
     private func setMenu(open: Bool) {
@@ -99,6 +112,8 @@ struct GameScreen: View {
     @Bindable var model: GameViewModel
     /// Opens the settings side menu.
     let openMenu: () -> Void
+    /// Opens the How to Play sheet.
+    let openHelp: () -> Void
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -131,6 +146,12 @@ struct GameScreen: View {
                         Image(systemName: "line.3.horizontal")
                     }
                     .accessibilityLabel("Settings")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(action: openHelp) {
+                        Image(systemName: "questionmark.circle")
+                    }
+                    .accessibilityLabel("How to play")
                 }
                 ToolbarItem(placement: .principal) {
                     HStack(spacing: 6) {
