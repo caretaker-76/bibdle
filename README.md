@@ -1,4 +1,4 @@
-# Bib-dle
+# Bibdle
 
 A daily Bible-verse guessing game for iOS. Players see one verse and have 6 guesses to name its
 book, chapter and verse. Each guess gets feedback on Testament, Genre, Book, Chapter and Verse

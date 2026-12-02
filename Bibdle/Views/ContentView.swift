@@ -136,7 +136,7 @@ struct GameScreen: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Theme.background)
-            .navigationTitle("Bib-dle")
+            .navigationTitle("Bibdle")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(Theme.background, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
@@ -158,7 +158,7 @@ struct GameScreen: View {
                         Image(systemName: "book.closed.fill")
                             .font(.subheadline)
                             .foregroundStyle(Theme.accent)
-                        Text("Bib-dle")
+                        Text("Bibdle")
                             .font(.system(.title3, design: .serif).weight(.semibold))
                             .foregroundStyle(Theme.ink)
                     }
