@@ -177,6 +177,11 @@ struct GameScreen: View {
 struct GameView: View {
     @Bindable var model: GameViewModel
     let game: GameState
+    /// Counts wins seen live on this screen; bumping it plays the haptic and confetti.
+    /// A game that is already won when the screen appears (e.g. on relaunch) doesn't celebrate again.
+    @State private var celebrations = 0
+    @State private var showingConfetti = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -225,7 +230,22 @@ struct GameView: View {
                         proxy.scrollTo(Self.endID, anchor: .bottom)
                     }
                 }
+                if game.status == .won { celebrations += 1 }
             }
+        }
+        .overlay {
+            if showingConfetti {
+                // New identity per win, so a quick second win starts a fresh burst.
+                ConfettiView().id(celebrations)
+            }
+        }
+        // Buzz and pop confetti as soon as the winning guess goes in. Reduce Motion gets the haptic only.
+        .sensoryFeedback(.success, trigger: celebrations)
+        .task(id: celebrations) {
+            guard celebrations > 0, !reduceMotion else { return }
+            showingConfetti = true
+            try? await Task.sleep(for: .seconds(ConfettiView.duration))
+            if !Task.isCancelled { showingConfetti = false }
         }
     }
 
